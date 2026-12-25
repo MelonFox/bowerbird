@@ -3,7 +3,9 @@ title: Kubai Icons
 type: resource
 categories: [图标, 动效]
 tags: [分层图标, 悬停, 微交互]
-source: https://github.com/kubai087/kubai-icons
+sources:
+  website: https://icons.kubai.design/
+  github: https://github.com/kubai087/kubai-icons
 cover: cover.webp
 ---
 

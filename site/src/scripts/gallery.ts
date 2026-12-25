@@ -1,7 +1,7 @@
 import {StyleChoice} from './style-choice';
 import {
   createIcons,
-  Sun, Moon, Monitor, Search, ChevronDown, Pause, Play,
+  Globe, Sun, Moon, Monitor, Search, ChevronDown, Pause, Play,
   Plus,
   Check,
   ArrowUpRight,
@@ -12,7 +12,7 @@ import {
 } from 'lucide';
 
 const icons = {
-  Sun, Moon, Monitor, Search, ChevronDown, Pause, Play,
+  Globe, Sun, Moon, Monitor, Search, ChevronDown, Pause, Play,
   Plus,
   Check,
   ArrowUpRight,

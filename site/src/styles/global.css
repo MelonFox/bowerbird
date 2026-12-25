@@ -67,10 +67,8 @@ h2 { font: 750 28px/1.25 var(--brand); letter-spacing: -.7px; margin: 0 0 10px }
 .prose a { color: var(--blue) }
 .prose img,.prose video { border-radius: 6px; margin: 10px auto }
 .prose pre { white-space: pre-wrap; font-size: 13px; line-height: 1.6; background: #f4f6fb; padding: 12px; border-radius: 8px }
-.description>code { color: var(--sub); font-size: 12px }
+.actions>code { color: var(--sub); font-size: 12px }
 .actions { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line) }
-.actions a { color: #4b5160; white-space: nowrap }
-.actions a svg { width: 16px }
 .actions .btn { margin-left: auto }
 #tray { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); z-index: 3; background: #f1f4ff; color: #172d7f; padding: 7px 9px 7px 12px; height: 54px; border-radius: 12px; white-space: nowrap; gap: 16px }
 #tray .btn { background: white; color: var(--ink); height: 36px }
@@ -134,7 +132,7 @@ h2 { font: 750 28px/1.25 var(--brand); letter-spacing: -.7px; margin: 0 0 10px }
 :root[data-mode=dark]{color-scheme:dark;--surface:#0c0d10;--well:#1c1e24;--pressed:#34363d;--hover:#34373e;--contrast:#f3f4f7}
 body,header,dialog,.top{background:var(--surface)}
 [data-mode=dark] body{--ink:#f6f6f8;--sub:#a9adb7;--line:#2d3038;--blue:#86a4ff}
-[data-mode=dark] .prose,[data-mode=dark] .actions a{color:#c3c5cf}
+[data-mode=dark] .prose{color:#c3c5cf}
 label.row,#citation,.art{background:var(--well)}
 [data-mode=dark] :is(.tabs button:hover,.tabs [aria-pressed=true],.square:hover,.btn[aria-pressed=true]){background:#202942;color:#a5bbff}
 [data-mode=dark] :is(.solid,.square[aria-pressed=true]){background:#365af4;color:white}
@@ -265,3 +263,11 @@ label.row,#citation,.art{background:var(--well)}
  .workbench nav [data-scene-index]{width:17px}
 }
 @media(max-width:346px){.description small{min-height:2lh}}
+
+.origins {margin-top:22px}
+.origins h3 {font-size:13px;color:var(--sub);font-weight:550;margin:0 0 5px}
+.origins a {display:flex;align-items:center;gap:11px;min-height:40px;margin-inline:-8px;padding:0 8px;border-radius:8px;font:600 14px var(--brand)}
+.origins a svg:last-child {margin-left:auto;color:var(--sub);width:16px;height:16px}
+.origins a:is(:hover,:focus-visible) {color:var(--blue);background:var(--well)}
+.origins a:is(:hover,:focus-visible) svg:last-child {color:inherit}
+@media(max-width:840px){.origins{margin-top:14px}.origins a{min-height:44px}}

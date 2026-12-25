@@ -3,7 +3,9 @@ title: shadcn/ui
 type: resource
 categories: [组件, 布局]
 tags: [组件风格, 主题切换, 数据卡片]
-source: https://github.com/shadcn-ui/ui
+sources:
+  website: https://ui.shadcn.com/
+  github: https://github.com/shadcn-ui/ui
 cover: cover.png
 ---
 

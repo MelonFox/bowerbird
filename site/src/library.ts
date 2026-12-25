@@ -8,7 +8,11 @@ const schema = z.object({
   type: z.enum(['example', 'resource', 'pattern']),
   categories: z.array(z.enum(categories)).min(1),
   tags: z.array(z.string()).default([]),
-  source: z.httpUrl().optional(),
+  sources: z.object({
+    website: z.httpUrl().optional(),
+    github: z.httpUrl().regex(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/?$/).optional(),
+    author: z.string().trim().min(1).optional(),
+  }).refine(s => s.website || s.github || s.author, '请标明原作来源'),
   cover: z
     .string()
     .regex(/^cover\.(webp|png|jpg)$/)
