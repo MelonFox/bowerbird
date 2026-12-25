@@ -1,0 +1,123 @@
+---
+import '@fontsource-variable/manrope';
+import '../styles/global.css';
+import Preview from '../components/Preview.astro';
+import Theme from '../components/Theme.astro';
+import { entries, categories } from '../library';
+
+const scenes=['访客趋势','登录注册','数据表格','日期选择','命令面板','参数设置','文件管理'];
+const base = import.meta.env.BASE_URL;
+const filters = categories.filter(category => entries.some(entry => entry.categories.includes(category)));
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      const doc = document.documentElement;
+      const scheme = matchMedia('(prefers-color-scheme: dark)');
+      function syncMode(){
+        const mode=localStorage.getItem('bowerbird-theme') || 'auto';
+        doc.dataset.mode = mode==='auto' ? (scheme.matches?'dark':'light') : mode;
+        document.querySelectorAll('[data-mode-choice]').forEach(b=>b.ariaPressed=String(mode===b.dataset.modeChoice));
+      }
+      syncMode();
+      scheme.addEventListener('change',syncMode);
+      document.addEventListener('DOMContentLoaded',syncMode);
+      document.addEventListener('click',e=>{
+        const b=e.target.closest('[data-mode-choice]');
+        if(b){localStorage.setItem('bowerbird-theme',b.dataset.modeChoice);syncMode()}
+      });
+    </script>
+    <title>Bowerbird · 设计参考库</title>
+    <link rel="icon" href={base + 'favicon.png'} />
+  </head>
+  <body>
+    <header>
+      <div class="logo row"><img src={base + 'logo.png'} width="51" height="51" alt="" />Bowerbird</div>
+      <div class="row tools"><label class="row">
+        <i data-lucide="search"></i>
+        <input type="search" placeholder="搜索参考" aria-label="搜索参考" />
+        <kbd>⌘ K</kbd>
+      </label><Theme/></div>
+    </header>
+    <main>
+      <div class="tabs row" role="group" aria-label="参考分类">
+        {['全部', ...filters].map((name,i) =>
+          <button data-filter={i ? name : ''} aria-pressed={i === 0}>{name}</button>)}
+      </div>
+      <div class="grid">
+        {entries.map(({id,title,cover,tags,categories,source,html}) => (
+          <article data-id={id} data-categories={categories.join(' ')} data-title={title}>
+            <button class="art" data-open={id} aria-label={'查看'+title}>
+              {id === 'shadcn-ui' && <iframe class="mini" onload="this.classList.add('loaded')" inert tabindex="-1" aria-hidden="true" title="shadcn/ui" src={base+'shadcn-ui/index.html?cover'}></iframe>}
+              <img src={cover} alt="" loading="lazy" />
+              {id === 'kubai-icons' && <kubai-preview></kubai-preview>}
+            </button>
+            <div class="row between meta">
+              <button class="name" data-open={id}>{title}<small>{(tags.length ? tags : categories).join(' · ')}</small></button>
+              <button class="square" data-pick={id} aria-pressed="false" aria-label={'选择参考 '+title}>
+                <i data-lucide="plus"></i><i data-lucide="check"></i>
+              </button>
+            </div>
+            <template>
+              <div class="preview">
+                {id === 'shadcn-ui' ? (
+                  <Preview styles={['Vega','Nova','Maia','Lyra','Mira','Luma','Sera','Rhea']} scenes={scenes} palette>
+                    <iframe data-shadcn-preview title="shadcn/ui 交互预览" src={base+'shadcn-ui/index.html'}></iframe>
+                  </Preview>
+                ) : id === 'kubai-icons' ? (
+                  <Preview styles={['Layered','Two-tone','Line']} playback>
+                    <img src={cover} alt={title} />
+                    <kubai-preview></kubai-preview>
+                  </Preview>
+                ) : <img src={cover} alt={title} />}
+              </div>
+              <div class="description">
+                <h2 id="detail-title">{title}</h2>
+                <small>{categories.join(' / ')}{tags.length > 0 && '　'+tags.join(' · ')}</small>
+                <div class="prose" set:html={html}></div>
+                <code>{id}</code>
+                <div class="row between actions">
+                  {source && <a href={source} target="_blank" rel="noreferrer">查看来源 <i data-lucide="arrow-up-right"></i></a>}
+                  <button class="btn solid" data-pick={id}>
+                    <i data-lucide="plus"></i><i data-lucide="check"></i><span>选择参考</span>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </article>
+        ))}
+      </div>
+      <div id="empty" hidden>没有匹配的参考　<button>查看全部</button></div>
+    </main>
+    <div id="tray" class="row" hidden>
+      <button class="row" id="review"><span class="row" id="thumbs"></span><span id="count"></span><i data-lucide="chevron-right"></i></button>
+      <button class="btn" data-copy><i data-lucide="copy"></i>复制引用</button>
+    </div>
+    <dialog id="detail" aria-labelledby="detail-title">
+      <div class="row between top">
+        <div class="row" id="steps">
+          <button class="square" data-step="-1" aria-label="上一条"><i data-lucide="chevron-left"></i></button>
+          <span id="position"></span>
+          <button class="square" data-step="1" aria-label="下一条"><i data-lucide="chevron-right"></i></button>
+        </div>
+        <div class="row"><Theme/><button class="square" data-close aria-label="关闭详情" autofocus><i data-lucide="x"></i></button></div>
+      </div>
+      <div class="split"></div>
+    </dialog>
+    <dialog id="selection" aria-labelledby="selection-title">
+      <div class="row between">
+        <h2 id="selection-title">已选参考</h2>
+        <button class="square" data-close aria-label="关闭" autofocus><i data-lucide="x"></i></button>
+      </div>
+      <div id="picks"></div>
+      <code id="citation"></code>
+      <button class="btn solid" data-copy><i data-lucide="copy"></i>复制引用</button>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script src="../previews/kubai-icons.ts"></script>
+    <script src="../scripts/gallery.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+kubai-preview[data-ready] {
+  display: block;
+  container-type: inline-size;
+  background: #0b0b0b;
+  color: #aaa;
+  border-radius: 10px;
+}
+.art kubai-preview { height: 100% }
+.kubai-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 1.7cqw;
+  padding: 0 3cqw 3cqw;
+  height: 78cqw;
+}
+.art .kubai-grid { height: 100%; padding-top: 3cqw }
+.kubai-grid > span {
+  display: grid;
+  place-items: center;
+  border-radius: 5cqw;
+  background: #1c1c1c;
+  transition: background .15s, scale .15s;
+}
+.kubai-grid > span:hover { background: #282828 }
+.kubai-grid > span:active { scale: .97 }
+.kubai-grid svg { width: 6.2cqw; height: 6.2cqw; stroke-width: initial; pointer-events: none }
+@media (prefers-reduced-motion: no-preference) {
+  .kubai-grid svg { animation: kubai-pop .35s var(--delay) backwards }
+  @keyframes kubai-pop { from { opacity: 0; scale: .7 } 70% { scale: 1.08 } }
+}
+:root[data-mode=light] kubai-preview { background:#f1f2f5;color:#666973 }
+:root[data-mode=light] .kubai-grid > span { background:#fff;box-shadow:0 1px 3px #1013220b }
+:root[data-mode=light] .kubai-grid > span:hover { background:#e5e9f2 }
+:root[data-mode=dark] kubai-preview{background:#15161a}
+:root[data-mode=dark] .kubai-grid>span{background:#212227}

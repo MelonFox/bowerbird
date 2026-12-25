@@ -1,0 +1,6 @@
+interface:
+  display_name: "Bowerbird 设计收录"
+  short_description: "采集网页、截图或项目中的设计细节，查重后按选择收录到参考库"
+  default_prompt: "使用 $bowerbird-collect 分析这份设计，先展示符合统一交互规范的可操作预览。"
+policy:
+  allow_implicit_invocation: true

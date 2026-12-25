@@ -1,0 +1,24 @@
+{
+  "name": "shadcn-ui-preview",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i style.css -o ../../site/public/shadcn-ui/style.css --minify && esbuild app.tsx --bundle --jsx=automatic --minify --outfile=../../site/public/shadcn-ui/app.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^4.4.0",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "type": "commonjs"
+}
