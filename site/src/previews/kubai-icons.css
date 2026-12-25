@@ -20,17 +20,31 @@ kubai-preview[data-ready] {
   place-items: center;
   border-radius: 5cqw;
   background: #1c1c1c;
-  transition: background .15s, scale .15s;
+  transition: background-color 150ms ease, transform 160ms var(--ease-out);
 }
-.kubai-grid > span:hover { background: #282828 }
-.kubai-grid > span:active { scale: .97 }
+.kubai-grid > span:active { transform: scale(0.95) }
 .kubai-grid svg { width: 6.2cqw; height: 6.2cqw; stroke-width: initial; pointer-events: none }
-@media (prefers-reduced-motion: no-preference) {
-  .kubai-grid svg { animation: kubai-pop .35s var(--delay) backwards }
-  @keyframes kubai-pop { from { opacity: 0; scale: .7 } 70% { scale: 1.08 } }
+
+@media (hover: hover) and (pointer: fine) {
+  .kubai-grid > span:hover { background: #282828 }
+  :root[data-mode=light] .kubai-grid > span:hover { background: #e5e9f2 }
+  :root[data-mode=dark] .kubai-grid > span:hover { background: #2c2e35 }
 }
-:root[data-mode=light] kubai-preview { background:#f1f2f5;color:#666973 }
-:root[data-mode=light] .kubai-grid > span { background:#fff;box-shadow:0 1px 3px #1013220b }
-:root[data-mode=light] .kubai-grid > span:hover { background:#e5e9f2 }
-:root[data-mode=dark] kubai-preview{background:#15161a}
-:root[data-mode=dark] .kubai-grid>span{background:#212227}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kubai-grid svg { animation: kubai-pop 220ms var(--ease-out) backwards }
+  @keyframes kubai-pop { from { opacity: 0; transform: scale(0.9) } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kubai-grid > span:active { transform: none }
+  .kubai-grid svg {
+    animation: kubai-fade 160ms ease backwards;
+    animation-delay: 0ms !important;
+  }
+  @keyframes kubai-fade { from { opacity: 0 } }
+}
+
+:root[data-mode=light] kubai-preview { background: #f1f2f5; color: #666973 }
+:root[data-mode=light] .kubai-grid > span { background: #fff; box-shadow: 0 1px 3px #1013220b }
+:root[data-mode=dark] kubai-preview { background: #15161a }
+:root[data-mode=dark] .kubai-grid > span { background: #212227 }

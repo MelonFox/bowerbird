@@ -27,10 +27,13 @@ const styles = [
 const colors = ['#5393ff','#6366f1','#ec4899','#f97316','#22c55e',
                 '#06b6d4','#8b5cf6','#f43f5e','#14b8a6','#0284c7'];
 
+const stagger = [0, 28, 52, 74, 94, 112, 128, 142];
+
 class KubaiPreview extends HTMLElement {
   private static heldStyle?: number;
   private grid = document.createElement('span');
   private controllers: KubaiController[] = [];
+  private touchTimers = new Set<number>();
   private styleIndex = 0;
   private paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private timer?: number;
@@ -51,8 +54,9 @@ class KubaiPreview extends HTMLElement {
       if (KubaiPreview.heldStyle !== undefined) this.paused = true;
       const updatePlayback=()=>{
         if (!this.paused) KubaiPreview.heldStyle = undefined;
-        play.title = this.paused ? '播放轮播' : '暂停轮播';
-        play.ariaLabel = play.title;
+        const label = this.paused ? '播放轮播' : '暂停轮播';
+        play.dataset.tip = label;
+        play.ariaLabel = label;
         play.dataset.paused=String(this.paused);
         this.schedule();
       };
@@ -79,6 +83,8 @@ class KubaiPreview extends HTMLElement {
     document.removeEventListener('visibilitychange', this.schedule);
     document.removeEventListener('toggle', this.schedule, true);
     window.clearInterval(this.timer);
+    this.touchTimers.forEach(id => window.clearTimeout(id));
+    this.touchTimers.clear();
     this.controllers.forEach(icon => icon.destroy());
   }
 
@@ -86,16 +92,57 @@ class KubaiPreview extends HTMLElement {
     this.styleIndex = index;
     const picker=this.closest('.workbench')?.querySelector('style-choice');
     if(picker) picker.selectedIndex=index;
+    this.touchTimers.forEach(id => window.clearTimeout(id));
+    this.touchTimers.clear();
     this.controllers.forEach(icon => icon.destroy());
     this.grid.replaceChildren();
     this.controllers = styles[index].map((icon, i) => {
       const tile = document.createElement('span');
       const svg = createIcon(icon, { size: 36, color: colors[i % colors.length], trigger: 'none' });
       const controller = animate(svg, icon);
-      tile.style.setProperty('--delay', (i % 5 + Math.floor(i / 5)) * 40 + 'ms');
-      tile.onpointerenter = () => controller.hover(true);
-      tile.onpointerleave = () => controller.hover(false);
-      tile.onpointercancel = tile.onpointerleave;
+      const delay = stagger[(i % 5) + Math.floor(i / 5)] ?? 142;
+      svg.style.animationDelay = delay + 'ms';
+      let touchResetTimer: number | undefined;
+      tile.onpointerenter = (e) => {
+        if (e.pointerType === 'touch') return;
+        controller.hover(true);
+      };
+      tile.onpointerleave = (e) => {
+        if (e.pointerType === 'touch') return;
+        controller.hover(false);
+      };
+      if (this.dataset.detail) {
+        tile.onpointerdown = (e) => {
+          if (e.pointerType !== 'touch') return;
+          if (touchResetTimer !== undefined) {
+            window.clearTimeout(touchResetTimer);
+            this.touchTimers.delete(touchResetTimer);
+            touchResetTimer = undefined;
+          }
+          controller.hover(true);
+        };
+        tile.onpointerup = (e) => {
+          if (e.pointerType !== 'touch') return;
+          const timer = window.setTimeout(() => {
+            this.touchTimers.delete(timer);
+            touchResetTimer = undefined;
+            controller.hover(false);
+          }, 360);
+          touchResetTimer = timer;
+          this.touchTimers.add(timer);
+        };
+        tile.onpointercancel = (e) => {
+          if (e.pointerType !== 'touch') return;
+          if (touchResetTimer !== undefined) {
+            window.clearTimeout(touchResetTimer);
+            this.touchTimers.delete(touchResetTimer);
+            touchResetTimer = undefined;
+          }
+          controller.hover(false);
+        };
+      } else {
+        tile.onpointercancel = () => controller.hover(false);
+      }
       tile.append(svg);
       this.grid.append(tile);
       return controller;

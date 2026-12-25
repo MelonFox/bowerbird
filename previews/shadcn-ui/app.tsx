@@ -10,12 +10,20 @@ const before=visits.map((x,i)=>Math.round(x*.81+Math.sin(i*2.7)*107))
 const root=parent.document.documentElement
 const cover=location.search.includes('cover')
 let current=0
+let lastScene=cover?current:Number(root.dataset.scene||0)
+let activeStageClass=''
+let coverNav=''
 const scenes=[null,Login,Orders,Dates,Actions,Options,Files]
-const go=i=>root.dataset.scene=String((i+7)%7)
+const go=(i,nav='instant')=>{root.dataset.sceneNav=nav;root.dataset.scene=String((i+7)%7)}
 function App(){
  const ui=components[root.dataset.shadcn||'Nova']
  const scene=cover?current:Number(root.dataset.scene||0)
  const Scene=scenes[scene]
+ if(scene!==lastScene){
+  const nav=cover?coverNav:(root.dataset.sceneNav||'')
+  activeStageClass=nav==='next'?'arrive-next':nav==='prev'?'arrive-prev':''
+  lastScene=scene
+ }
 
  const {Button,Switch,Tabs,TabsList,TabsTrigger,Card}=components[root.dataset.shadcn||'Nova']
  const dark=root.dataset.mode==='dark'
@@ -28,7 +36,7 @@ function App(){
  const accent=dark?['#fafafa','#60a5fa','#a78bfa','#fb7185','#34d399'][color]:colors[color]
  document.documentElement.classList.toggle('dark',dark)
  document.documentElement.style.setProperty('--accent',accent)
- return <main className={dark?'dark':''}><section className="stage" key={scene}>
+ return <main className={dark?'dark':''}><section className={activeStageClass?'stage '+activeStageClass:'stage'} key={scene}>
  {Scene?<Scene ui={ui} go={go}/>: 
  <Card className="px-(--card-spacing)">
   <div className="flex justify-between items-center">
@@ -63,17 +71,65 @@ addEventListener('pagehide',()=>observer.disconnect())
 if(cover){
  setInterval(()=>{
  if(document.hidden||parent.document.querySelector('dialog[open]')||frameElement.closest('button').matches(':hover')||frameElement.closest('article').hidden)return
- current=(current+1)%7;frameElement.dataset.slide=String(current);render()
+ coverNav='next';current=(current+1)%7;frameElement.dataset.slide=String(current);render()
  },3600)
 }else{
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
  let swipe=null
+ const findTouch=(list,id)=>Array.from(list).find(t=>t.identifier===id)
+ const snapBack=(stage)=>{
+  if(!stage)return
+  if(reduceMotion.matches){stage.style.transform='';stage.style.transition='';return}
+  stage.style.transition='transform 200ms var(--ease-out)'
+  stage.style.transform=''
+  const clear=()=>{stage.style.transition='';stage.removeEventListener('transitionend',clear)}
+  stage.addEventListener('transitionend',clear)
+ }
+ const resetStage=(stage)=>{if(!stage)return;stage.style.transition='';stage.style.transform=''}
  window.addEventListener('touchstart',e=>{
- swipe=e.target.closest('input,[role=slider],[data-slot=slider],.track,[role=dialog]')?null:e.touches[0]
+  if(e.touches.length!==1){
+   if(swipe)snapBack(swipe.stage)
+   swipe=null
+   return
+  }
+  if(e.target.closest('input,[role=slider],[data-slot=slider],.track,[role=dialog]')){swipe=null;return}
+  const t=e.touches[0]
+  swipe={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now(),axis:null,stage:document.querySelector('.stage')}
+ },{passive:true})
+ window.addEventListener('touchmove',e=>{
+  if(!swipe)return
+  if(e.touches.length!==1){snapBack(swipe.stage);swipe=null;return}
+  const t=findTouch(e.touches,swipe.id)
+  if(!t)return
+  const dx=t.clientX-swipe.x,dy=t.clientY-swipe.y
+  if(!swipe.axis&&(Math.abs(dx)>6||Math.abs(dy)>6)){
+   swipe.axis=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y'
+  }
+  if(swipe.axis==='x'&&swipe.stage&&!reduceMotion.matches){
+   const offset=Math.sign(dx)*Math.min(40,Math.abs(dx)*0.28)
+   swipe.stage.style.transition='none'
+   swipe.stage.style.transform='translateX('+offset+'px)'
+  }
+ },{passive:true})
+ window.addEventListener('touchcancel',()=>{
+  if(swipe)snapBack(swipe.stage)
+  swipe=null
  },{passive:true})
  window.addEventListener('touchend',e=>{
- if(!swipe)return
- const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY
- if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)go(Number(root.dataset.scene||0)+(dx<0?1:-1))
- swipe=null
+  if(!swipe)return
+  const t=findTouch(e.changedTouches,swipe.id)
+  const {x,y,time,axis,stage}=swipe
+  swipe=null
+  if(!t){snapBack(stage);return}
+  const dx=t.clientX-x,dy=t.clientY-y
+  const elapsed=Math.max(1,performance.now()-time)
+  const velocity=Math.abs(dx)/elapsed
+  const shouldSwitch=axis!=='y'&&(Math.abs(dx)>=48||(velocity>0.11&&Math.abs(dx)>=16))&&Math.abs(dx)>Math.abs(dy)*1.2
+  if(shouldSwitch){
+   resetStage(stage)
+   go(Number(root.dataset.scene||0)+(dx<0?1:-1),dx<0?'next':'prev')
+  }else{
+   snapBack(stage)
+  }
  },{passive:true})
 }

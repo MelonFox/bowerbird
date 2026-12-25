@@ -11,27 +11,27 @@ const { styles, scenes = [], palette, playback } = Astro.props;
   <div class="preview-tools">
     <span class="style-label">风格</span>
     <div class="style-picker">
-      <button data-shift="-1" aria-label="上一种风格" title="上一种风格"><i data-lucide="chevron-left"></i></button>
+      <button data-shift="-1" aria-label="上一种风格" data-tip="上一种风格"><i data-lucide="chevron-left"></i></button>
       <style-choice class="style-choice">
         <button class="style-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="styles">
           <span>{styles[0]}</span><i data-lucide="chevron-down"></i>
         </button>
-        <div class="style-menu" id="styles" role="listbox" aria-label="风格" hidden>
+        <div class="style-menu" id="styles" role="listbox" aria-label="风格" data-open="false" inert>
           {styles.map((name,i) => <button role="option" tabindex="-1" aria-selected={i===0}>{name}</button>)}
         </div>
       </style-choice>
-      <button data-shift="1" aria-label="下一种风格" title="下一种风格"><i data-lucide="chevron-right"></i></button>
+      <button data-shift="1" aria-label="下一种风格" data-tip="下一种风格"><i data-lucide="chevron-right"></i></button>
     </div>
     {palette && <div class="palette" role="group" aria-label="主题色">
       {['#191919','#2563eb','#7c3aed','#e11d48','#059669'].map((color,i)=><button data-color={i} aria-label={['中性','蓝色','紫色','玫红','绿色'][i]} style={'--swatch:'+color}><i data-lucide="check"/></button>)}
     </div>}
-    {playback && <button class="kubai-play" aria-label="暂停轮播"><i data-lucide="pause"></i><i data-lucide="play"></i></button>}
+    {playback && <button class="kubai-play" aria-label="暂停轮播" data-tip="暂停轮播"><span class="icon-swap" aria-hidden="true"><i data-lucide="pause"></i><i data-lucide="play"></i></span></button>}
   </div>
   <div class="stage"><slot /></div>
   {scenes.length>1 && <nav aria-label="组件场景">
-    <button class="square" data-dir="-1" aria-label="上一个场景"><i data-lucide="chevron-left"></i></button>
+    <button class="square" data-dir="-1" aria-label="上一个场景" data-tip="上一个场景"><i data-lucide="chevron-left"></i></button>
     <span id="scene-name" aria-live="polite"></span>
-    <div>{scenes.map((title,i)=><button title={title} aria-label={title} data-scene-index={i}></button>)}</div>
-    <button class="square" data-dir="1" aria-label="下一个场景"><i data-lucide="chevron-right"></i></button>
+    <div>{scenes.map((title,i)=><button data-tip={title} aria-label={title} data-scene-index={i}></button>)}</div>
+    <button class="square" data-dir="1" aria-label="下一个场景" data-tip="下一个场景"><i data-lucide="chevron-right"></i></button>
   </nav>}
 </div>

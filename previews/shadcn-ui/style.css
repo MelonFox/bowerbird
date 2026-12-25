@@ -14,7 +14,7 @@
 }
 @font-face{font-family:Geist;src:url(geist.woff2)}
 body {font-family:Geist,-apple-system,"PingFang SC",sans-serif}
-main {--bg:white;--fg:#111;--edge:#e5e5e5;--mute:#f5f5f5;--sub:#737373;--on:white;--wash:#f5f5f5;background:var(--wash);color:var(--fg);display:grid;align-content:center;min-height:100dvh;padding:22px;gap:16px;transition:background .2s}
+main {--bg:white;--fg:#111;--edge:#e5e5e5;--mute:#f5f5f5;--sub:#737373;--on:white;--wash:#f5f5f5;background:var(--wash);color:var(--fg);display:grid;align-content:center;min-height:100dvh;padding:22px;gap:16px}
 main.dark {--bg:#191919;--fg:#fafafa;--edge:#393939;--mute:#292929;--sub:#a3a3a3;--wash:#0e0e0f;--on:#191919}
 button{cursor:pointer}
 main>* {width:100%;max-width:490px;margin-inline:auto;min-width:0}
@@ -54,7 +54,7 @@ main{min-height:calc(100dvh - 1px)}
 @custom-variant data-closed (&[data-state="closed"]);
 @custom-variant data-selected (&[data-selected=true]);
 @custom-variant data-disabled (&[data-disabled]);
-:root{--bg:white;--fg:#141416;--mute:#f3f4f6;--sub:#71717a;--edge:#e4e4e7;--on:white;--radius:.625rem;color:var(--fg)}
+:root{--bg:white;--fg:#141416;--mute:#f3f4f6;--sub:#71717a;--edge:#e4e4e7;--on:white;--radius:.625rem;--ease-out:cubic-bezier(0.23, 1, 0.32, 1);color:var(--fg)}
 :root.dark{--bg:#212227;--fg:#fafafa;--mute:#34353b;--edge:#3f4047;--sub:#aaaab3;--on:#141416}
 *{border-color:var(--edge)}
 main{grid-template-columns:minmax(0,1fr);padding:12px clamp(12px,4vw,24px)}
@@ -84,4 +84,13 @@ label input,#pw{margin-top:6px}
 [data-slot=dialog-content]{max-width:min(90vw,350px)}
 [data-slot=table-cell],[data-slot=table-head]{padding-inline:6px}
 @media(max-width:430px){main{padding:8px}.file{gap:6px}.stack{gap:10px}.roomy{gap:18px}.sample{padding-inline:min(14px,var(--card-spacing))}.stage>.datebox{padding-inline:10px}}
-@media(prefers-reduced-motion:no-preference){.stage{animation:arrive .2s ease-out}@keyframes arrive{from{opacity:.3;transform:translateX(5px)}}}
+@media(prefers-reduced-motion:no-preference){
+ .stage.arrive-next{animation:arrive-next 200ms var(--ease-out)}
+ .stage.arrive-prev{animation:arrive-prev 200ms var(--ease-out)}
+ @keyframes arrive-next{from{opacity:.35;transform:translateX(10px)}}
+ @keyframes arrive-prev{from{opacity:.35;transform:translateX(-10px)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .stage.arrive-next,.stage.arrive-prev{animation:arrive-fade 150ms ease}
+ @keyframes arrive-fade{from{opacity:.4}}
+}

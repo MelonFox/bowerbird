@@ -1,4 +1,5 @@
 import {StyleChoice} from './style-choice';
+import {initTooltips} from './tooltip';
 import {
   createIcons,
   Globe, Sun, Moon, Monitor, Search, ChevronDown, Pause, Play,
@@ -22,6 +23,7 @@ const icons = {
   X,
 };
 createIcons({ icons, inTemplates: true });
+initTooltips();
 
 const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -37,6 +39,12 @@ let category = '';
 let visible = [...cards.keys()];
 let browsing: string[] = [];
 let index = 0;
+let closeCleanupTimer: number | undefined;
+let keyboardSceneNav = false;
+const TOAST_DURATION = 2100;
+let toastTimer: number | undefined;
+let toastRemaining = 0;
+let toastStartedAt = 0;
 
 function filter() {
   const query = search.value.trim().toLowerCase();
@@ -72,18 +80,25 @@ function setPressed(button: HTMLButtonElement) {
   const text = pressed ? '取消选择' : '选择参考';
   button.ariaPressed = String(pressed);
   button.ariaLabel = text + ' ' + cards.get(id)!.dataset.title;
-  const label = button.querySelector('span');
+  const label = button.querySelector('[data-label]');
   if (label) label.textContent = text;
 }
 
 function renderSelection() {
-  find('#tray').hidden = !picked.size;
+  const hasPicks = picked.size > 0;
+  const tray = find('#tray');
+  tray.dataset.open = String(hasPicks);
+  tray.inert = !hasPicks;
+  const picks = find('#picks');
+  picks.replaceChildren();
+  if (!hasPicks) {
+    selection.close();
+    return;
+  }
   find('#count').textContent = '已选 ' + picked.size;
   find('#citation').textContent = '$bowerbird ' + [...picked].join(' ');
   const thumbs = find('#thumbs');
-  const picks = find('#picks');
   thumbs.replaceChildren();
-  picks.replaceChildren();
   for (const id of picked) {
     const card = cards.get(id)!;
     const image = card.querySelector('img')!.cloneNode() as HTMLImageElement;
@@ -105,11 +120,52 @@ function renderSelection() {
     row.append(image, name, remove);
     picks.append(row);
   }
-  if (!picked.size) selection.close();
+}
+
+function hideToast() {
+  window.clearTimeout(toastTimer);
+  toastTimer = undefined;
+  toastRemaining = 0;
+  find('#toast').dataset.open = 'false';
+}
+
+function showToast(message: string) {
+  const toast = find('#toast');
+  const host = selection.open ? selection : document.body;
+  if (toast.parentElement !== host) {
+    host.append(toast);
+    void toast.offsetWidth;
+  }
+  toast.textContent = message;
+  toast.dataset.open = 'true';
+  window.clearTimeout(toastTimer);
+  toastRemaining = TOAST_DURATION;
+  toastStartedAt = performance.now();
+  if (!document.hidden) {
+    toastTimer = window.setTimeout(hideToast, toastRemaining);
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  const toast = find('#toast');
+  if (document.hidden && toastTimer !== undefined) {
+    window.clearTimeout(toastTimer);
+    toastTimer = undefined;
+    toastRemaining = Math.max(0, toastRemaining - (performance.now() - toastStartedAt));
+  } else if (!document.hidden && toastRemaining > 0 && toast.dataset.open === 'true') {
+    toastStartedAt = performance.now();
+    toastTimer = window.setTimeout(hideToast, toastRemaining);
+  }
+});
+
+function clearDetailContent() {
+  if (!detail.open) find('.split').replaceChildren();
 }
 
 function showEntry(next: number) {
   index = (next + browsing.length) % browsing.length;
+  window.clearTimeout(closeCleanupTimer);
+  root.dataset.sceneNav = 'instant';
   const template = cards.get(browsing[index])!.querySelector('template')!;
   const split = find('.split');
   split.replaceChildren(template.content.cloneNode(true));
@@ -134,7 +190,17 @@ function showEntry(next: number) {
 }
 
 find('#review').onclick = () => selection.showModal();
-detail.onclose = () => find('.split').replaceChildren();
+detail.addEventListener('transitionend', (event) => {
+  if (event.target === detail && event.propertyName === 'opacity' && !detail.open) {
+    window.clearTimeout(closeCleanupTimer);
+    clearDetailContent();
+  }
+});
+detail.onclose = () => {
+  detail.querySelectorAll('video').forEach((video) => video.pause());
+  window.clearTimeout(closeCleanupTimer);
+  closeCleanupTimer = window.setTimeout(clearDetailContent, 220);
+};
 for (const dialog of [detail, selection]) {
   dialog.onclick = (event) => {
     if (event.target !== dialog) return;
@@ -148,6 +214,12 @@ for (const dialog of [detail, selection]) {
       dialog.close();
   };
 }
+
+document.addEventListener('mousedown', (event) => {
+  if (event.detail > 1 && (event.target as Element).closest('button')) {
+    event.preventDefault();
+  }
+});
 
 document.addEventListener('click', async (event) => {
   const button = (event.target as Element).closest('button');
@@ -170,12 +242,7 @@ document.addEventListener('click', async (event) => {
   } else if (button.hasAttribute('data-copy')) {
     try {
       await navigator.clipboard.writeText(find('#citation').textContent!);
-      const toast = find('#toast');
-      (selection.open ? selection : document.body).append(toast);
-      toast.textContent = '已复制引用，可粘贴到 Codex';
-      setTimeout(() => {
-        toast.textContent = '';
-      }, 2100);
+      showToast('已复制引用，可粘贴到 Codex');
     } catch {
       if (!selection.open) selection.showModal();
       getSelection()?.selectAllChildren(find('#citation'));
@@ -192,7 +259,12 @@ document.addEventListener('keydown', (event) => {
   }
   if ((event.target as Element).closest('.workbench nav') && ['ArrowLeft','ArrowRight'].includes(event.key)){
     event.preventDefault();
-    find<HTMLButtonElement>(event.key==='ArrowLeft'?'[data-dir="-1"]':'[data-dir="1"]').click();
+    keyboardSceneNav = true;
+    try {
+      find<HTMLButtonElement>(event.key==='ArrowLeft'?'[data-dir="-1"]':'[data-dir="1"]').click();
+    } finally {
+      keyboardSceneNav = false;
+    }
     return;
   }
   if (
@@ -216,7 +288,7 @@ function renderSettings(){
   const scene=Number(root.dataset.scene||0);
   document.querySelectorAll<HTMLButtonElement>('[data-scene-index]').forEach((button,i)=>{
     button.ariaPressed=String(i===scene);
-    if(i===scene)find('#scene-name').textContent=button.title;
+    if(i===scene)find('#scene-name').textContent=button.dataset.tip || button.ariaLabel || '';
   });
   const picker=detail.querySelector('style-choice');
   if(picker && detail.querySelector('[data-shadcn-preview]')) picker.value=root.dataset.shadcn || 'Nova';
@@ -227,7 +299,9 @@ detail.addEventListener('click',e=>{
   const b=(e.target as Element).closest('button');
   if(b?.dataset.dir){
     const count=detail.querySelectorAll('[data-scene-index]').length;
-    root.dataset.scene=String((Number(root.dataset.scene||0)+Number(b.dataset.dir)+count)%count);
+    const step=Number(b.dataset.dir);
+    root.dataset.sceneNav=keyboardSceneNav || e.detail===0 ? 'instant' : step>0 ? 'next' : 'prev';
+    root.dataset.scene=String((Number(root.dataset.scene||0)+step+count)%count);
   }
   if(b?.dataset.shift){
     const picker=find<StyleChoice>('#detail style-choice');
@@ -235,7 +309,13 @@ detail.addEventListener('click',e=>{
     picker.selectedIndex=(picker.selectedIndex+Number(b.dataset.shift)+n)%n;
     picker.dispatchEvent(new Event('change',{bubbles:true}));
   }
-  if(b?.dataset.sceneIndex)root.dataset.scene=b.dataset.sceneIndex;
+  if(b?.dataset.sceneIndex){
+    const prevIndex=Number(root.dataset.scene||0);
+    const nextIndex=Number(b.dataset.sceneIndex);
+    if(nextIndex===prevIndex)return;
+    root.dataset.sceneNav=e.detail===0 ? 'instant' : nextIndex>prevIndex ? 'next' : 'prev';
+    root.dataset.scene=b.dataset.sceneIndex;
+  }
 
   if (b?.dataset.color) root.dataset.color=b.dataset.color;
 });

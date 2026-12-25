@@ -19,6 +19,7 @@ const filters = categories.filter(category => entries.some(entry => entry.catego
       const scheme = matchMedia('(prefers-color-scheme: dark)');
       function syncMode(){
         const mode=localStorage.getItem('bowerbird-theme') || 'auto';
+        doc.dataset.themeChoice = mode;
         doc.dataset.mode = mode==='auto' ? (scheme.matches?'dark':'light') : mode;
         document.querySelectorAll('[data-mode-choice]').forEach(b=>b.ariaPressed=String(mode===b.dataset.modeChoice));
       }
@@ -58,7 +59,7 @@ const filters = categories.filter(category => entries.some(entry => entry.catego
             <div class="row between meta">
               <button class="name" data-open={id}>{title}<small>{(tags.length ? tags : categories).join(' · ')}</small></button>
               <button class="square" data-pick={id} aria-pressed="false" aria-label={'选择参考 '+title}>
-                <i data-lucide="plus"></i><i data-lucide="check"></i>
+                <span class="icon-swap" aria-hidden="true"><i data-lucide="plus"></i><i data-lucide="check"></i></span>
               </button>
             </div>
             <template>
@@ -91,7 +92,7 @@ const filters = categories.filter(category => entries.some(entry => entry.catego
                 <div class="row between actions">
                   <code>{id}</code>
                   <button class="btn solid" data-pick={id}>
-                    <i data-lucide="plus"></i><i data-lucide="check"></i><span>选择参考</span>
+                    <span class="icon-swap" aria-hidden="true"><i data-lucide="plus"></i><i data-lucide="check"></i></span><span data-label>选择参考</span>
                   </button>
                 </div>
               </div>
@@ -101,31 +102,31 @@ const filters = categories.filter(category => entries.some(entry => entry.catego
       </div>
       <div id="empty" hidden>没有匹配的参考　<button>查看全部</button></div>
     </main>
-    <div id="tray" class="row" hidden>
+    <div id="tray" class="row" data-open="false" inert>
       <button class="row" id="review"><span class="row" id="thumbs"></span><span id="count"></span><i data-lucide="chevron-right"></i></button>
       <button class="btn" data-copy><i data-lucide="copy"></i>复制引用</button>
     </div>
     <dialog id="detail" aria-labelledby="detail-title">
       <div class="row between top">
         <div class="row" id="steps">
-          <button class="square" data-step="-1" aria-label="上一条"><i data-lucide="chevron-left"></i></button>
+          <button class="square" data-step="-1" aria-label="上一条" data-tip="上一条"><i data-lucide="chevron-left"></i></button>
           <span id="position"></span>
-          <button class="square" data-step="1" aria-label="下一条"><i data-lucide="chevron-right"></i></button>
+          <button class="square" data-step="1" aria-label="下一条" data-tip="下一条"><i data-lucide="chevron-right"></i></button>
         </div>
-        <div class="row"><Theme/><button class="square" data-close aria-label="关闭详情" autofocus><i data-lucide="x"></i></button></div>
+        <div class="row"><Theme/><button class="square" data-close aria-label="关闭详情" data-tip="关闭详情" autofocus><i data-lucide="x"></i></button></div>
       </div>
       <div class="split"></div>
     </dialog>
     <dialog id="selection" aria-labelledby="selection-title">
       <div class="row between">
         <h2 id="selection-title">已选参考</h2>
-        <button class="square" data-close aria-label="关闭" autofocus><i data-lucide="x"></i></button>
+        <button class="square" data-close aria-label="关闭" data-tip="关闭" autofocus><i data-lucide="x"></i></button>
       </div>
       <div id="picks"></div>
       <code id="citation"></code>
       <button class="btn solid" data-copy><i data-lucide="copy"></i>复制引用</button>
     </dialog>
-    <div id="toast" role="status"></div>
+    <div id="toast" role="status" aria-live="polite" data-open="false"></div>
     <script src="../previews/kubai-icons.ts"></script>
     <script src="../scripts/gallery.ts"></script>
   </body>
